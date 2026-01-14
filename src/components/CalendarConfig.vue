@@ -3,12 +3,9 @@
     :class="isDarkMode ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'">
     <div class="flex items-center justify-between mb-4">
       <h2 class="text-xl font-bold">日历配置</h2>
-      <button
-        @click="$emit('reset')"
-        class="px-3 py-1.5 rounded text-sm transition"
+      <button @click="$emit('reset')" class="px-3 py-1.5 rounded text-sm transition"
         :class="isDarkMode ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
-        title="重置所有配置"
-      >
+        title="重置所有配置">
         重置
       </button>
     </div>
@@ -52,13 +49,11 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium mb-1" :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">一周起始日</label>
-        <select
-          :value="weekStart"
-          @change="$emit('update:weekStart', $event.target.value)"
+        <label class="block text-sm font-medium mb-1"
+          :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">一周起始日</label>
+        <select :value="weekStart" @change="$emit('update:weekStart', $event.target.value)"
           class="block w-full text-sm rounded-md shadow-sm border p-2 bg-transparent"
-          :class="isDarkMode ? 'border-gray-600 text-gray-100' : 'border-gray-300 text-gray-900'"
-        >
+          :class="isDarkMode ? 'border-gray-600 text-gray-100' : 'border-gray-300 text-gray-900'">
           <option value="mon">周一</option>
           <option value="sat">周六</option>
           <option value="sun">周日</option>
@@ -96,87 +91,34 @@
           <span class="text-xs font-mono" :class="isDarkMode ? 'text-gray-400' : 'text-gray-400'">{{ maskColor }}</span>
         </div>
       </div>
-      <!-- Photo Opacity -->
-      <div>
-        <div class="flex justify-between mb-1">
-          <label class="text-sm font-medium" :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">遮罩透明度</label>
-          <span class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">{{ maskOpacity }}%</span>
-        </div>
-        <input type="range" min="0" max="100" :value="maskOpacity"
-          @input="$emit('update:maskOpacity', parseInt($event.target.value))"
-          class="w-full h-2 rounded-lg appearance-none cursor-pointer accent-blue-600"
-          :class="isDarkMode ? 'bg-gray-700' : 'bg-gray-200'" />
-      </div>
 
-      <!-- Background Settings -->
-      <div class="space-y-2">
-        <label class="text-sm font-medium" :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">背景样式</label>
-        <div class="flex gap-2">
-          <button @click="$emit('update:bgMode', 'crystallized')" :class="[
-            'flex-1 py-1.5 px-3 rounded text-sm transition',
-            bgMode === 'crystallized'
-              ? 'bg-blue-600 text-white'
-              : (isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')
-          ]">
-            晶格化
-          </button>
-          <button @click="$emit('update:bgMode', 'solid')" :class="[
-            'flex-1 py-1.5 px-3 rounded text-sm transition',
-            bgMode === 'solid'
-              ? 'bg-blue-600 text-white'
-              : (isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')
-          ]">
-            纯色
-          </button>
-        </div>
-
-        <div class="pt-1">
-          <div class="flex justify-between mb-1">
-            <label class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">背景透明度</label>
-            <span class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">{{ bgOpacity }}%</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            :value="bgOpacity"
-            @input="$emit('update:bgOpacity', parseInt($event.target.value))"
-            class="w-full h-2 rounded-lg appearance-none cursor-pointer accent-blue-600"
-            :class="isDarkMode ? 'bg-gray-700' : 'bg-gray-200'"
-          />
-        </div>
-
-        <div v-if="bgMode === 'solid'" class="flex items-center justify-between mt-2">
-          <label class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">背景颜色</label>
-          <div class="flex items-center gap-2">
-            <input type="color" :value="bgColor" @input="$emit('update:bgColor', $event.target.value)"
-              class="w-8 h-8 rounded cursor-pointer border-0 p-0" />
-            <span class="text-xs text-gray-400 font-mono">{{ bgColor }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Color Configuration -->
-      <div class="border-t pt-4 space-y-3" :class="isDarkMode ? 'border-gray-700' : 'border-gray-200'">
         <h3 class="text-sm font-medium">样式配置</h3>
 
         <!-- Month Number Color -->
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between flex-wrap gap-2">
           <label class="text-sm" :class="isDarkMode ? 'text-gray-400' : 'text-gray-600'">月份数字颜色</label>
           <div class="flex items-center gap-2">
             <input type="color" :value="monthNumberColor" @input="$emit('update:monthNumberColor', $event.target.value)"
               class="w-8 h-8 rounded cursor-pointer border-0 p-0" />
             <span class="text-xs text-gray-400 font-mono">{{ monthNumberColor }}</span>
+            <button type="button" @click="randomizeMonthNumberColor" class="px-2 py-1 text-[10px] rounded border"
+              :class="isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-600 hover:bg-gray-100'">
+              随机
+            </button>
           </div>
         </div>
 
         <!-- Month Text Color -->
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between flex-wrap gap-2">
           <label class="text-sm" :class="isDarkMode ? 'text-gray-400' : 'text-gray-600'">月份英文颜色</label>
           <div class="flex items-center gap-2">
             <input type="color" :value="monthTextColor" @input="$emit('update:monthTextColor', $event.target.value)"
               class="w-8 h-8 rounded cursor-pointer border-0 p-0" />
             <span class="text-xs text-gray-400 font-mono">{{ monthTextColor }}</span>
+            <button type="button" @click="randomizeMonthTextColor" class="px-2 py-1 text-[10px] rounded border"
+              :class="isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-600 hover:bg-gray-100'">
+              随机
+            </button>
           </div>
         </div>
 
@@ -204,6 +146,67 @@
           </div>
         </div>
 
+      <!-- Photo Opacity -->
+      <div>
+        <div class="flex justify-between mb-1">
+          <label class="text-sm font-medium" :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">遮罩透明度</label>
+          <span class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">{{ maskOpacity }}%</span>
+        </div>
+        <input type="range" min="0" max="100" :value="maskOpacity"
+          @input="$emit('update:maskOpacity', parseInt($event.target.value))"
+          class="w-full h-2 rounded-lg appearance-none cursor-pointer accent-blue-600"
+          :class="isDarkMode ? 'bg-gray-700' : 'bg-gray-200'" />
+      </div>
+
+      <!-- Background Settings -->
+      <div class="space-y-2">
+        <h3 class="text-sm font-medium" :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">背景配置</h3>
+        <div class="flex gap-2">
+          <button @click="$emit('update:bgMode', 'crystallized')" :class="[
+            'flex-1 py-1.5 px-3 rounded text-sm transition',
+            bgMode === 'crystallized'
+              ? 'bg-blue-600 text-white'
+              : (isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')
+          ]">
+            晶格化
+          </button>
+          <button @click="$emit('update:bgMode', 'solid')" :class="[
+            'flex-1 py-1.5 px-3 rounded text-sm transition',
+            bgMode === 'solid'
+              ? 'bg-blue-600 text-white'
+              : (isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')
+          ]">
+            纯色
+          </button>
+        </div>
+
+        <div class="pt-1">
+          <div class="flex justify-between mb-1">
+            <label class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">背景透明度</label>
+            <span class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">{{ bgOpacity }}%</span>
+          </div>
+          <input type="range" min="0" max="100" :value="bgOpacity"
+            @input="$emit('update:bgOpacity', parseInt($event.target.value))"
+            class="w-full h-2 rounded-lg appearance-none cursor-pointer accent-blue-600"
+            :class="isDarkMode ? 'bg-gray-700' : 'bg-gray-200'" />
+        </div>
+
+        <div v-if="bgMode === 'solid'" class="flex items-center justify-between flex-wrap gap-2 mt-2">
+          <label class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">背景颜色</label>
+          <div class="flex items-center gap-2">
+            <input type="color" :value="bgColor" @input="$emit('update:bgColor', $event.target.value)"
+              class="w-8 h-8 rounded cursor-pointer border-0 p-0" />
+            <span class="text-xs text-gray-400 font-mono">{{ bgColor }}</span>
+            <button type="button" @click="randomizeBgColor" class="px-2 py-1 text-[10px] rounded border"
+              :class="isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-600 hover:bg-gray-100'">
+              随机
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Configuration -->
+      <div class="border-t pt-4 space-y-3" :class="isDarkMode ? 'border-gray-700' : 'border-gray-200'">
         <!-- Calendar Grid Colors -->
         <h3 class="text-sm font-medium pt-2 border-t"
           :class="isDarkMode ? 'text-gray-100 border-gray-700' : 'text-gray-900 border-gray-100'">字体配置</h3>
@@ -227,7 +230,7 @@
             <div class="flex justify-between mb-1">
               <label class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">月份数字大小</label>
               <span class="text-xs" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'">{{ monthNumberSize
-                }}px</span>
+              }}px</span>
             </div>
             <input type="range" min="40" max="300" :value="monthNumberSize"
               @input="$emit('update:monthNumberSize', parseInt($event.target.value))"
@@ -364,6 +367,7 @@ const props = defineProps({
     type: Date,
     required: true
   },
+  showYear: { type: Boolean, default: true },
   monthNumberColor: { type: String, default: '#111827' },
   monthTextColor: { type: String, default: '#6B7280' },
   separatorColor: { type: String, default: '#111827' },
@@ -396,6 +400,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'update:date',
+  'update:showYear',
   'update:monthNumberColor',
   'update:monthTextColor',
   'update:separatorColor',
@@ -425,6 +430,25 @@ const emit = defineEmits([
   'export',
   'reset'
 ])
+
+const randomHexColor = () => {
+  const r = Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
+  const g = Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
+  const b = Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
+  return `#${r}${g}${b}`
+}
+
+const randomizeMonthNumberColor = () => {
+  emit('update:monthNumberColor', randomHexColor())
+}
+
+const randomizeMonthTextColor = () => {
+  emit('update:monthTextColor', randomHexColor())
+}
+
+const randomizeBgColor = () => {
+  emit('update:bgColor', randomHexColor())
+}
 
 const localYear = ref(props.date.getFullYear())
 const localMonth = ref(props.date.getMonth())
