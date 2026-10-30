@@ -1,9 +1,15 @@
 <template>
-  <div :class="['min-h-screen p-8 relative flex items-center justify-center transition-colors duration-300', isDarkMode ? 'bg-gray-900 dark' : 'bg-gray-100']">
+  <div :class="['app-shell relative transition-colors duration-300', isDarkMode ? 'bg-gray-900 dark' : 'bg-gray-100']">
     
+    <div :inert="isModal || isExporting">
     <!-- Show Config Button -->
     <button 
       @click="toggleConfig"
+      ref="configTrigger"
+      aria-label="显示配置"
+      :aria-expanded="isConfigVisible"
+      aria-controls="calendar-config"
+      :tabindex="isConfigVisible ? -1 : 0"
       class="fixed left-6 top-6 z-30 p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 focus:outline-none"
       :class="[
         isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-white text-gray-800 hover:bg-gray-50',
@@ -24,6 +30,8 @@
       <div class="relative">
         <select 
           v-model="calendarLayout"
+          aria-label="日历布局"
+          :disabled="isExporting"
           class="appearance-none pl-4 pr-10 py-3 rounded-lg shadow-lg transition-all duration-300 focus:outline-none cursor-pointer text-sm font-medium"
           :class="isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-white text-gray-800 hover:bg-gray-50'"
         >
@@ -50,6 +58,8 @@
       <!-- Export Button -->
       <button 
         @click="handleExport"
+        :disabled="isExporting || holidayStatus === 'loading'"
+        :aria-busy="isExporting"
         class="p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 focus:outline-none"
         :class="isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-white text-gray-800 hover:bg-gray-50'"
         title="导出为图片"
@@ -60,26 +70,34 @@
       </button>
     </div>
 
-    <!-- Config Panel Container -->
-    <div 
-      class="absolute left-8 top-8 bottom-8 z-20 flex flex-col transition-all duration-300 ease-in-out transform"
-      :class="[
-        isConfigVisible ? 'translate-x-0 opacity-100' : '-translate-x-[150%] opacity-0 pointer-events-none'
-      ]"
-    >
-      <!-- Hide Button -->
-      <button 
-         @click="toggleConfig" 
-         class="absolute -right-12 top-0 p-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur rounded-full shadow hover:bg-white dark:hover:bg-gray-700 transition text-gray-600 dark:text-gray-300 z-30"
-         title="隐藏配置"
-      >
-         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-         </svg>
-      </button>
+    </div>
 
+    <div class="app-notices" aria-live="polite" :inert="isModal">
+      <p v-if="holidayStatus === 'loading'" role="status">正在加载 {{ holidayYear }} 年节假日数据…</p>
+      <p v-else-if="holidayStatus === 'missing'" role="status">暂无 {{ holidayYear }} 年节假日数据，公历、农历和节气正常显示。</p>
+      <p v-else-if="holidayStatus === 'error'" role="alert">
+        {{ holidayError }}
+        <button class="underline ml-2" :disabled="isExporting" @click="reloadHolidays">重试</button>
+      </p>
+      <p v-if="actionError" role="alert">{{ actionError }} <button class="underline ml-2" @click="actionError = ''">关闭</button></p>
+      <p v-if="isExporting" role="status">正在生成图片…</p>
+    </div>
+
+    <div class="calendar-workspace" :class="{ 'config-open': isConfigVisible }">
+      <div v-if="isModal" class="drawer-backdrop" aria-hidden="true" @click="isConfigVisible = false"></div>
+      <aside
+        v-if="isConfigVisible"
+        id="calendar-config"
+        ref="configPanel"
+        class="config-panel"
+        :role="isModal ? 'dialog' : undefined"
+        :aria-modal="isModal ? true : undefined"
+        aria-label="日历配置"
+        :inert="isExporting"
+      >
+        <button @click="toggleConfig" class="config-close" aria-label="隐藏配置" title="隐藏配置">关闭配置 ×</button>
       <!-- Scrollable Content -->
-      <div class="w-80 h-full overflow-y-auto flex flex-col gap-4 pr-2">
+      <div class="config-content overflow-y-auto flex flex-col gap-4">
         <CalendarConfig 
           :date="currentDate"
         v-model:monthNumberColor="monthNumberColor"
@@ -113,49 +131,59 @@
         @reset="resetAllConfig"
       />
     </div>
+      </aside>
+
+      <!-- Calendar Preview (Centered) -->
+      <main ref="previewViewport" class="preview-viewport" :inert="isModal || isExporting" aria-label="日历预览">
+            <div
+              ref="previewContainer"
+              class="preview-transform"
+              :style="previewStyle"
+            >
+              <component
+                :is="componentMap[calendarLayout]"
+                ref="calendarRef"
+                :date="currentDate"
+                :holidayData="holidayData"
+                :monthNumberColor="monthNumberColor"
+                :monthTextColor="monthTextColor"
+                :separatorColor="separatorColor"
+                :isSeparatorGradient="isSeparatorGradient"
+                :weekdayColor="weekdayColor"
+                :weekendHeaderColor="weekendHeaderColor"
+                :dayColor="dayColor"
+                :weekendColor="weekendColor"
+                :lunarColor="lunarColor"
+                :termColor="termColor"
+                :photoOpacity="photoOpacity"
+                :maskOpacity="maskOpacity"
+                :maskColor="maskColor"
+                :bgMode="bgMode"
+                :bgColor="bgColor"
+                :bgOpacity="bgOpacity"
+                :photoPadding="photoPadding"
+                :weekStart="weekStart"
+                :monthNumberSize="monthNumberSize"
+                :monthTextSize="monthTextSize"
+                :weekdaySize="weekdaySize"
+                :dayNumberSize="dayNumberSize"
+                :lunarTextSize="lunarTextSize"
+                :badgeSize="badgeSize"
+                :fontFamily="fontFamily"
+                @error="actionError = $event"
+                @update:date="updateDate"
+              />
+            </div>
+      </main>
     </div>
-
-    <!-- Calendar Preview (Centered) -->
-    <div class="flex-none shadow-2xl">
-       <component 
-         :is="componentMap[calendarLayout]"
-         :key="calendarLayout"
-         ref="calendarRef"
-         :date="currentDate"
-         :monthNumberColor="monthNumberColor"
-         :monthTextColor="monthTextColor"
-         :separatorColor="separatorColor"
-         :isSeparatorGradient="isSeparatorGradient"
-         :weekdayColor="weekdayColor"
-         :weekendHeaderColor="weekendHeaderColor"
-         :dayColor="dayColor"
-         :weekendColor="weekendColor"
-         :lunarColor="lunarColor"
-         :termColor="termColor"
-         :photoOpacity="photoOpacity"
-         :maskOpacity="maskOpacity"
-         :maskColor="maskColor"
-         :bgMode="bgMode"
-         :bgColor="bgColor"
-         :bgOpacity="bgOpacity"
-         :photoPadding="photoPadding"
-         :weekStart="weekStart"
-         :monthNumberSize="monthNumberSize"
-         :monthTextSize="monthTextSize"
-         :weekdaySize="weekdaySize"
-         :dayNumberSize="dayNumberSize"
-         :lunarTextSize="lunarTextSize"
-         :badgeSize="badgeSize"
-         :fontFamily="fontFamily"
-         @update:date="updateDate"
-       />
-   </div>
-
- </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { useHolidays } from './composables/useHolidays'
+import { usePreview } from './composables/usePreview'
+import { useConfigDrawer } from './composables/useConfigDrawer'
 import VerticalCalendar from './components/VerticalCalendar.vue'
 import HorizontalCalendar from './components/HorizontalCalendar.vue'
 import DesktopCalendar from './components/DesktopCalendar.vue'
@@ -169,6 +197,13 @@ const componentMap = {
 
 const currentDate = ref(new Date())
 const calendarRef = ref(null)
+const previewContainer = ref(null)
+const previewViewport = ref(null)
+const configPanel = ref(null)
+const configTrigger = ref(null)
+const actionError = ref('')
+const isExporting = ref(false)
+const { data: holidayData, status: holidayStatus, error: holidayError, year: holidayYear, reload: reloadHolidays } = useHolidays(currentDate)
 
 // UI State
 const isConfigVisible = ref(false)
@@ -178,6 +213,8 @@ const toggleConfig = () => {
 
 // Style Config State
 const calendarLayout = ref('vertical')
+const { previewStyle } = usePreview(previewViewport, previewContainer, calendarLayout)
+const { isModal } = useConfigDrawer(isConfigVisible, configPanel, configTrigger)
 const isDarkMode = ref(false)
 const photoOpacity = ref(100)
 const maskOpacity = ref(60)
@@ -198,18 +235,6 @@ const lightTheme = {
   weekendColor: '#F97316',
   lunarColor: '#9CA3AF',
   termColor: '#16A34A'
-}
-
-const darkTheme = {
-  monthNumberColor: '#F3F4F6', // gray-100
-  monthTextColor: '#9CA3AF',   // gray-400
-  separatorColor: '#F3F4F6',   // gray-100
-  weekdayColor: '#6B7280',     // gray-500
-  weekendHeaderColor: '#FB923C', // orange-400
-  dayColor: '#E5E7EB',         // gray-200
-  weekendColor: '#FB923C',     // orange-400
-  lunarColor: '#D1D5DB',       // gray-300
-  termColor: '#4ADE80'         // green-400
 }
 
 const monthNumberColor = ref(lightTheme.monthNumberColor)
@@ -256,8 +281,17 @@ const updateDate = (newDate) => {
   currentDate.value = newDate
 }
 
-const handleExport = () => {
-  calendarRef.value?.exportImage()
+const handleExport = async () => {
+  if (isExporting.value || holidayStatus.value === 'loading') return
+  actionError.value = ''
+  isExporting.value = true
+  try {
+    await calendarRef.value?.exportImage()
+  } catch (error) {
+    actionError.value = `导出失败：${error.message || '请稍后重试'}`
+  } finally {
+    isExporting.value = false
+  }
 }
 
 const CONFIG_KEY = 'lunar-calendar-config'

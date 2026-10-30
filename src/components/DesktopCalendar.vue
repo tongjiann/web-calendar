@@ -5,13 +5,14 @@
       aspectRatio: '3/2',
       height: '80vh',
       maxHeight: '900px',
-      backgroundColor: bgMode === 'solid' ? bgColor : undefined
+      backgroundColor: bgMode === 'solid' ? hexToRgba(bgColor, bgOpacity / 100) : undefined,
+      fontFamily: `${fontFamily}, sans-serif`
     }">
 
     <!-- Global Crystallized Background -->
     <img v-if="backgroundImage" :src="backgroundImage"
-      class="absolute inset-0 w-full h-full object-cover opacity-50 pointer-events-none z-0"
-      style="image-rendering: auto;" />
+      class="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
+      :style="{ imageRendering: 'auto', opacity: bgOpacity / 100 }" />
 
     <!-- Top Section: Photo Area (Flex ~2) -->
     <div class="relative flex-[2] w-full flex justify-center items-center overflow-hidden z-10  group" :style="{
@@ -44,7 +45,7 @@
       </div>
 
       <!-- Controls Overlay -->
-      <div v-if="customImage"
+      <div v-if="customImage" data-export-exclude
         class="absolute bottom-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-20">
         <button @click.stop="triggerFileInput" class="p-2 bg-black bg-opacity-50 text-white rounded hover:bg-opacity-70"
           title="更换照片">
@@ -62,7 +63,7 @@
         </button>
       </div>
 
-      <input type="file" ref="fileInput" class="hidden" accept="image/*" @change="handleImageUpload" />
+      <input data-export-exclude type="file" ref="fileInput" class="hidden" accept="image/*" @change="handleImageUpload" />
     </div>
 
     <!-- Bottom Section: Info & Calendar (Flex ~1) -->
@@ -74,8 +75,7 @@
           <!-- Month Number -->
           <div class="font-bold leading-none mb-2" :style="{
             color: monthNumberColor,
-            fontSize: `${monthNumberSize}px`,
-            fontFamily: 'Chalkboard SE, sans-serif'
+            fontSize: `${monthNumberSize}px`
           }">
             {{ currentDate.getMonth() + 1 }}
           </div>
@@ -115,7 +115,7 @@
             <div v-for="n in startPadding" :key="'empty-' + n" class="min-h-[60px]"></div>
 
             <!-- Actual Days -->
-            <div v-for="(day, index) in calendarDays" :key="index" @click="day.date && selectDate(day.date)" :class="[
+            <div v-for="(day, index) in calendarDays" :key="index" :data-date="day.dateStr" @click="day.date && selectDate(day.date)" :class="[
               'relative flex flex-col items-center justify-start py-1 px-1 rounded-lg transition-all min-h-[60px]',
               day.date ? 'cursor-pointer hover:bg-gray-50/50 dark:hover:bg-gray-800/50' : '',
               day.isToday ? 'bg-blue-50/50 dark:bg-blue-900/20 font-bold' : '',
@@ -156,12 +156,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
-import { toPng } from 'html-to-image'
-import Delaunator from 'delaunator'
-import { Solar, Lunar } from 'lunar-javascript'
+import { ref, computed } from 'vue'
+import { useCalendar } from '../composables/useCalendar'
+import { useCalendarImage } from '../composables/useCalendarImage'
+import { useCalendarExport } from '../composables/useCalendarExport'
+import { hexToRgba } from '../utils/color'
 
 const props = defineProps({
+  holidayData: { type: Object, default: null },
   date: { type: Date, default: () => new Date() },
   monthNumberColor: { type: String, default: '#111827' },
   monthTextColor: { type: String, default: '#6B7280' },
@@ -181,356 +183,28 @@ const props = defineProps({
   maskOpacity: { type: Number, default: 60 },
   bgMode: { type: String, default: 'crystallized' },
   bgColor: { type: String, default: '#FFFFFF' },
+  bgOpacity: { type: Number, default: 50 },
   // Font Size Props
   monthNumberSize: { type: Number, default: 120 },
   monthTextSize: { type: Number, default: 24 },
   weekdaySize: { type: Number, default: 18 },
   dayNumberSize: { type: Number, default: 20 },
   lunarTextSize: { type: Number, default: 12 },
-  badgeSize: { type: Number, default: 8 }
+  badgeSize: { type: Number, default: 8 },
+  fontFamily: { type: String, default: 'Chalkboard SE' }
 })
 
-const hexToRgba = (hex, alpha) => {
-  if (!hex || typeof hex !== 'string' || hex.length < 7) {
-    return `rgba(255, 255, 255, ${alpha})`
-  }
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
-}
-
-const emit = defineEmits(['update:date'])
-
+const emit = defineEmits(['update:date', 'error'])
 const calendarContainer = ref(null)
-const isExporting = ref(false)
-
-const exportImage = async () => {
-  if (!calendarContainer.value) return
-  isExporting.value = true
-  await nextTick()
-  try {
-    await new Promise(resolve => setTimeout(resolve, 100))
-    const { clientWidth, clientHeight } = calendarContainer.value
-    const dataUrl = await toPng(calendarContainer.value, {
-      pixelRatio: 2,
-      backgroundColor: null,
-      width: clientWidth,
-      height: clientHeight,
-      style: {
-        width: `${clientWidth}px`,
-        height: `${clientHeight}px`,
-        maxHeight: 'none',
-        maxWidth: 'none',
-        transform: 'none',
-        margin: '0',
-        borderRight: 'none'
-      }
-    })
-    const link = document.createElement('a')
-    link.download = `calendar-desktop-${currentDate.value.getFullYear()}-${currentDate.value.getMonth() + 1}.png`
-    link.href = dataUrl
-    link.click()
-  } catch (error) {
-    console.error('Export failed:', error)
-  } finally {
-    isExporting.value = false
-  }
-}
+const { currentDate, monthDays, startPadding, weekHeaderDays, selectDate, monthNamesEn } = useCalendar(props)
+const {
+  fileInput, customImage, backgroundImage, scale, position, isDragging,
+  triggerFileInput, handleImageUpload, handleWheel, startDrag, resetTransform, waitUntilReady
+} = useCalendarImage(calendarContainer, props, message => emit('error', message))
+const weekHeaderDaysDoubled = computed(() => [...weekHeaderDays.value, ...weekHeaderDays.value])
+const calendarDays = monthDays
+const endPadding = computed(() => Math.max(0, 42 - startPadding.value - monthDays.value.length))
+const { exportImage } = useCalendarExport(calendarContainer, props, { prefix: 'calendar-desktop', pixelRatio: 2, waitUntilReady })
 
 defineExpose({ exportImage })
-
-const currentDate = computed({
-  get: () => props.date,
-  set: (val) => emit('update:date', val)
-})
-
-const selectedDate = ref(new Date())
-const holidayData = ref(null)
-  const fileInput = ref(null)
-  const customImage = ref(null)
-  const backgroundImage = ref(null)
-
-// Image Transform State
-const scale = ref(1)
-const position = ref({ x: 0, y: 0 })
-const isDragging = ref(false)
-const dragStart = ref({ x: 0, y: 0 })
-
-const monthNamesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const weekDays = [
-  { label: 'Sun', dayIndex: 0 },
-  { label: 'Mon', dayIndex: 1 },
-  { label: 'Tue', dayIndex: 2 },
-  { label: 'Wed', dayIndex: 3 },
-  { label: 'Thu', dayIndex: 4 },
-  { label: 'Fri', dayIndex: 5 },
-  { label: 'Sat', dayIndex: 6 }
-]
-const weekStartIndex = computed(() => {
-  const map = { sun: 0, mon: 1, sat: 6 }
-  return map[props.weekStart] ?? 1
-})
-const weekHeaderDays = computed(() => {
-  const start = weekStartIndex.value
-  const ordered = [...weekDays.slice(start), ...weekDays.slice(0, start)]
-  return ordered.map(d => ({
-    ...d,
-    isWeekendHeader: d.dayIndex === 0 || d.dayIndex === 6
-  }))
-})
-const weekHeaderDaysDoubled = computed(() => [...weekHeaderDays.value, ...weekHeaderDays.value])
-
-const triggerFileInput = () => fileInput.value.click()
-
-const handleImageUpload = (event) => {
-  const file = event.target.files[0]
-  if (file) {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      customImage.value = e.target.result
-
-      // Calculate aspect ratio
-      const img = new Image()
-      img.onload = () => {
-        photoAspectRatio.value = `${img.width} / ${img.height}`
-      }
-      img.src = e.target.result
-
-      if (props.bgMode === 'crystallized') {
-        generateLowPolyBackground(e.target.result)
-      }
-      resetTransform() // Reset transform on new image
-    }
-    reader.readAsDataURL(file)
-  }
-}
-
-// Generate Low Poly Background
-const generateLowPolyBackground = (imageSrc) => {
-  if (!calendarContainer.value) return
-  const img = new Image()
-  img.onload = () => {
-    const { clientWidth, clientHeight } = calendarContainer.value
-    const canvas = document.createElement('canvas')
-    const w = clientWidth * 2
-    const h = clientHeight * 2
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')
-    const scale = Math.max(w / img.width, h / img.height)
-    const dw = img.width * scale
-    const dh = img.height * scale
-    const ox = (w - dw) / 2
-    const oy = (h - dh) / 2
-    ctx.drawImage(img, ox, oy, dw, dh)
-    const points = []
-    points.push([0, 0])
-    points.push([w, 0])
-    points.push([0, h])
-    points.push([w, h])
-    const edgeStep = Math.floor(Math.max(w, h) / 15)
-    for (let x = edgeStep; x < w; x += edgeStep) {
-      points.push([x, 0])
-      points.push([x, h])
-    }
-    for (let y = edgeStep; y < h; y += edgeStep) {
-      points.push([0, y])
-      points.push([w, y])
-    }
-    const baseArea = 1600 * 2400
-    const currentArea = w * h
-    const numPoints = Math.floor(600 * (currentArea / baseArea)) || 400
-    for (let i = 0; i < numPoints; i++) {
-      points.push([Math.random() * w, Math.random() * h])
-    }
-    const delaunay = Delaunator.from(points)
-    const triangles = delaunay.triangles
-    const outCanvas = document.createElement('canvas')
-    outCanvas.width = w
-    outCanvas.height = h
-    const outCtx = outCanvas.getContext('2d')
-    for (let i = 0; i < triangles.length; i += 3) {
-      const p0 = points[triangles[i]]
-      const p1 = points[triangles[i + 1]]
-      const p2 = points[triangles[i + 2]]
-      const cx = Math.floor((p0[0] + p1[0] + p2[0]) / 3)
-      const cy = Math.floor((p0[1] + p1[1] + p2[1]) / 3)
-      const sx = Math.max(0, Math.min(w - 1, cx))
-      const sy = Math.max(0, Math.min(h - 1, cy))
-      const pixel = ctx.getImageData(sx, sy, 1, 1).data
-      outCtx.beginPath()
-      outCtx.moveTo(p0[0], p0[1])
-      outCtx.lineTo(p1[0], p1[1])
-      outCtx.lineTo(p2[0], p2[1])
-      outCtx.closePath()
-      outCtx.fillStyle = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`
-      outCtx.fill()
-      outCtx.strokeStyle = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`
-      outCtx.lineWidth = 1
-      outCtx.stroke()
-    }
-    backgroundImage.value = outCanvas.toDataURL('image/jpeg', 0.5)
-  }
-  img.src = imageSrc
-}
-
-const generateSolidBackground = (color) => {
-  if (!calendarContainer.value) return
-  const { clientWidth, clientHeight } = calendarContainer.value
-  const canvas = document.createElement('canvas')
-  const w = clientWidth * 2
-  const h = clientHeight * 2
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d')
-  ctx.fillStyle = color || '#FFFFFF'
-  ctx.fillRect(0, 0, w, h)
-  backgroundImage.value = canvas.toDataURL('image/jpeg', 0.95)
-}
-
-const refreshBackground = async () => {
-  await nextTick()
-  if (!calendarContainer.value) return
-  if (props.bgMode === 'solid') {
-    generateSolidBackground(props.bgColor)
-    return
-  }
-  if (customImage.value) {
-    generateLowPolyBackground(customImage.value)
-    return
-  }
-  backgroundImage.value = null
-}
-
-watch([() => props.bgMode, () => props.bgColor], () => {
-  refreshBackground()
-}, { immediate: true })
-
-// Image Manipulation Logic
-const handleWheel = (e) => {
-  if (!customImage.value) return
-  const delta = e.deltaY * -0.001
-  const newScale = Math.min(Math.max(0.5, scale.value + delta), 5)
-  scale.value = newScale
-}
-
-const startDrag = (e) => {
-  if (!customImage.value) return
-  isDragging.value = true
-  const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX
-  const clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY
-  dragStart.value = { x: clientX - position.value.x, y: clientY - position.value.y }
-  window.addEventListener('mousemove', onDrag)
-  window.addEventListener('mouseup', stopDrag)
-  window.addEventListener('touchmove', onDrag)
-  window.addEventListener('touchend', stopDrag)
-}
-
-const onDrag = (e) => {
-  if (!isDragging.value) return
-  e.preventDefault()
-  const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX
-  const clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY
-  position.value = { x: clientX - dragStart.value.x, y: clientY - dragStart.value.y }
-}
-
-const stopDrag = () => {
-  isDragging.value = false
-  window.removeEventListener('mousemove', onDrag)
-  window.removeEventListener('mouseup', stopDrag)
-  window.removeEventListener('touchmove', onDrag)
-  window.removeEventListener('touchend', stopDrag)
-}
-
-const resetTransform = () => {
-  scale.value = 1
-  position.value = { x: 0, y: 0 }
-}
-
-// Load holiday data
-onMounted(async () => {
-  try {
-    const response = await fetch('/2026.json')
-    holidayData.value = await response.json()
-  } catch (error) {
-    console.error('Failed to load holiday data:', error)
-  }
-})
-
-const getLunarDateInfo = (date) => {
-  const solar = Solar.fromDate(date)
-  const lunar = solar.getLunar()
-  const jieQi = lunar.getJieQi()
-  if (jieQi) return { text: jieQi, isTerm: true }
-  if (lunar.getDay() === 1) {
-    return { text: lunar.getMonthInChinese() + '月', isTerm: false }
-  }
-  return { text: lunar.getDayInChinese(), isTerm: false }
-}
-
-const formatDate = (date) => {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-const publicHolidays = computed(() => {
-  if (!holidayData.value) return {}
-  const holidays = {}
-  holidayData.value.days.forEach(day => {
-    if (day.isOffDay) holidays[day.date] = day.name
-  })
-  return holidays
-})
-
-const workDays = computed(() => {
-  if (!holidayData.value) return {}
-  const work = {}
-  holidayData.value.days.forEach(day => {
-    if (!day.isOffDay) work[day.date] = day.name
-  })
-  return work
-})
-
-const startPadding = computed(() => {
-  const year = currentDate.value.getFullYear()
-  const month = currentDate.value.getMonth()
-  const firstDayWeek = new Date(year, month, 1).getDay()
-  return (firstDayWeek - weekStartIndex.value + 7) % 7
-})
-
-const endPadding = computed(() => {
-  const total = startPadding.value + calendarDays.value.length
-  const maxCells = 14 * 3
-  return Math.max(0, maxCells - total)
-})
-
-const calendarDays = computed(() => {
-  const year = currentDate.value.getFullYear()
-  const month = currentDate.value.getMonth()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const days = []
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const date = new Date(year, month, day)
-    const dateStr = formatDate(date)
-    const dayOfWeek = date.getDay()
-
-    days.push({
-      date: date,
-      day: day,
-      dateStr: dateStr,
-      isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
-      holiday: publicHolidays.value[dateStr],
-      isWorkDay: workDays.value[dateStr],
-      lunarInfo: getLunarDateInfo(date),
-      isToday: dateStr === formatDate(new Date())
-    })
-  }
-
-  return days
-})
-
-const selectDate = (date) => {
-  selectedDate.value = date
-}
 </script>

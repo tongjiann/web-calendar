@@ -15,7 +15,7 @@
       <div>
         <label class="block text-sm font-medium mb-1" :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'">年份</label>
         <div class="flex items-center gap-2">
-          <button @click="updateYear(-1)" class="p-2 rounded transition"
+          <button aria-label="上一年" @click="updateYear(-1)" class="p-2 rounded transition"
             :class="isDarkMode ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-600'">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -24,7 +24,7 @@
           <input type="number" v-model="localYear" @change="emitUpdate"
             class="block w-full text-center rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 border bg-transparent"
             :class="isDarkMode ? 'border-gray-600 text-gray-100' : 'border-gray-300 text-gray-900'" />
-          <button @click="updateYear(1)" class="p-2 rounded transition"
+          <button aria-label="下一年" @click="updateYear(1)" class="p-2 rounded transition"
             :class="isDarkMode ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-600'">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />

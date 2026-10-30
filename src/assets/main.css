@@ -15,3 +15,86 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+@font-face {
+  font-family: 'Chalkboard SE';
+  src: url('./fonts/ChalkboardSE-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Chalkboard SE';
+  src: url('./fonts/ChalkboardSE-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+  padding: 84px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-notices {
+  flex: none;
+  color: #374151;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.app-notices:not(:empty) { padding-bottom: 12px; }
+.dark .app-notices { color: #e5e7eb; }
+
+.calendar-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+}
+
+.preview-viewport {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.preview-transform {
+  flex: none;
+  width: max-content;
+}
+
+.config-panel {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 15%);
+  overflow: hidden;
+}
+
+.dark .config-panel { background: #1f2937; color: #f3f4f6; }
+.config-close { align-self: flex-end; padding: 12px 16px; flex: none; }
+.config-content { min-height: 0; overscroll-behavior: contain; padding: 0 8px 16px; }
+button:disabled { opacity: 0.5; cursor: wait; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+
+@media (min-width: 768px) {
+  .calendar-workspace.config-open { grid-template-columns: 320px minmax(0, 1fr); }
+}
+
+@media (max-width: 767px) {
+  .config-panel { position: fixed; inset: 0 auto 0 0; width: min(352px, 100%); z-index: 50; border-radius: 0 12px 12px 0; }
+  .drawer-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 45%); z-index: 40; }
+}
