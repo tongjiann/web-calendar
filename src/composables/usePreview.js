@@ -32,7 +32,7 @@ export function usePreview(viewport, container, layout) {
     window.addEventListener('resize', update)
     observeCalendar()
   })
-  watch(layout, observeCalendar, { flush: 'post' })
+  watch([layout, container], observeCalendar, { flush: 'post' })
   onBeforeUnmount(() => {
     observer?.disconnect()
     window.removeEventListener('resize', update)

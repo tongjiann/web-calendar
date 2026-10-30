@@ -68,6 +68,42 @@ body {
   align-items: center;
 }
 
+.calendar-page {
+  flex: none;
+  width: max-content;
+}
+
+.calendar-page-enter-active {
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+.calendar-page-leave-active {
+  transition: opacity 120ms ease-in, transform 120ms ease-in;
+  pointer-events: none;
+}
+
+.calendar-page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.calendar-page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-page-enter-active,
+  .calendar-page-leave-active {
+    transition: none;
+  }
+
+  .calendar-page-enter-from,
+  .calendar-page-leave-to {
+    transform: none;
+  }
+}
+
 .preview-transform {
   flex: none;
   width: max-content;

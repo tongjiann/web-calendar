@@ -58,7 +58,7 @@
       <!-- Export Button -->
       <button 
         @click="handleExport"
-        :disabled="isExporting || holidayStatus === 'loading'"
+        :disabled="isExporting || isLayoutTransitioning || holidayStatus === 'loading'"
         :aria-busy="isExporting"
         class="p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 focus:outline-none"
         :class="isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-white text-gray-800 hover:bg-gray-50'"
@@ -135,6 +135,14 @@
 
       <!-- Calendar Preview (Centered) -->
       <main ref="previewViewport" class="preview-viewport" :inert="isModal || isExporting" aria-label="日历预览">
+        <Transition
+          name="calendar-page"
+          mode="out-in"
+          @before-leave="isLayoutTransitioning = true"
+          @after-enter="isLayoutTransitioning = false"
+          @enter-cancelled="isLayoutTransitioning = false"
+        >
+          <div :key="calendarLayout" class="calendar-page">
             <div
               ref="previewContainer"
               class="preview-transform"
@@ -174,6 +182,8 @@
                 @update:date="updateDate"
               />
             </div>
+          </div>
+        </Transition>
       </main>
     </div>
   </div>
@@ -203,6 +213,7 @@ const configPanel = ref(null)
 const configTrigger = ref(null)
 const actionError = ref('')
 const isExporting = ref(false)
+const isLayoutTransitioning = ref(false)
 const { data: holidayData, status: holidayStatus, error: holidayError, year: holidayYear, reload: reloadHolidays } = useHolidays(currentDate)
 
 // UI State
@@ -282,7 +293,7 @@ const updateDate = (newDate) => {
 }
 
 const handleExport = async () => {
-  if (isExporting.value || holidayStatus.value === 'loading') return
+  if (isExporting.value || isLayoutTransitioning.value || holidayStatus.value === 'loading') return
   actionError.value = ''
   isExporting.value = true
   try {
